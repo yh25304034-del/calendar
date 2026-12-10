@@ -1,7 +1,7 @@
 ---
 title: コヨミン DB定義書
 tags: [koyomin, DB設計, MySQL, 卒業制作]
-version: 0.2
+version: 0.3
 updated: 2026-12-10
 ---
 
@@ -18,12 +18,13 @@ updated: 2026-12-10
 |---|---|---|
 | 0.1 | 2026-12-10 | 初版 |
 | 0.2 | 2026-12-10 | 基本設計書に合わせて修正。`auth_otps.target_email`、`notifications.occurrence_start_at` と UNIQUE 制約を追加。CRUD図を追加。各テーブルに関連する機能を記載 |
+| 0.3 | 2026-12-10 | 基本設計書 v0.2 に合わせて修正。MySQL 8.4 に変更。天気用のデフォルト住所（`weather_address`・`weather_lat`・`weather_lng`）を `users` から `calendars` に移動。HMAC 鍵の保管先を未定に変更。未決事項 No.5 を追加 |
 
 ## 1. 共通ルール
 
 | 項目 | ルール |
 |---|---|
-| DBMS | MySQL 8.0（AWS RDS を想定） |
+| DBMS | MySQL 8.4（AWS RDS を想定） |
 | ストレージエンジン | InnoDB |
 | 文字コード | `utf8mb4` / 照合順序 `utf8mb4_0900_ai_ci` |
 | 命名 | テーブル名・列名は小文字のスネークケース。テーブル名は複数形 |
@@ -33,7 +34,7 @@ updated: 2026-12-10
 | 緯度・経度 | `DECIMAL(9,6)`（約10cmの精度） |
 | 共通列 | 多くのテーブルに `created_at`・`updated_at` を持たせる |
 | 削除 | ユーザー・カレンダー・予定は **論理削除**（`deleted_at` に日時を入れる）。検索するときは `deleted_at IS NULL` を条件にする |
-| 秘密情報 | OTP・招待トークンは **ハッシュ値だけ** を保存する（HMAC-SHA256、64桁の16進数）。HMAC の鍵は SSM Parameter Store（SecureString）で管理する |
+| 秘密情報 | OTP・招待トークンは **ハッシュ値だけ** を保存する（HMAC-SHA256、64桁の16進数）。HMAC の鍵はソースコードに書かない。保管先は未定（基本設計書「13. 未決事項」No.9） |
 
 ### 用語
 
@@ -66,9 +67,9 @@ erDiagram
 
 | No | 物理名 | 論理名 | 区分 | 概要 |
 |---|---|---|---|---|
-| 1 | `users` | ユーザー | MVP | 会員情報と、天気・通知の個人設定 |
+| 1 | `users` | ユーザー | MVP | 会員情報と、天気の表示日数・通知の個人設定 |
 | 2 | `auth_otps` | 認証コード | MVP | 登録・ログインのときに送るワンタイムパスワード |
-| 3 | `calendars` | カレンダー | MVP | 個人・プライベート共有・パブリックの3種類 |
+| 3 | `calendars` | カレンダー | MVP | 個人・プライベート共有・パブリックの3種類。天気用のデフォルト位置も持つ |
 | 4 | `calendar_members` | カレンダーメンバー | MVP | 誰がどのカレンダーに、どの権限で参加しているか。ユーザーごとの色と表示ON/OFFも持つ |
 | 5 | `calendar_invitations` | カレンダー招待 | MVP | 期限付きの招待リンク |
 | 6 | `events` | 予定 | MVP | 予定本体（繰り返し・場所・重要度を含む） |
@@ -95,15 +96,14 @@ erDiagram
 | 2 | `email` | メールアドレス | VARCHAR(255) | × | | UQ | ログインに使う。小文字にそろえて保存する |
 | 3 | `user_name` | ユーザー名 | VARCHAR(50) | × | | | 画面に表示する名前 |
 | 4 | `status` | 状態 | ENUM('PENDING','ACTIVE','WITHDRAWN') | × | 'PENDING' | | 仮登録／有効／退会 |
-| 5 | `weather_address` | 天気用の住所 | VARCHAR(255) | ○ | | | デフォルト位置。市区町村まで（例：東京都新宿区） |
-| 6 | `weather_lat` | 天気用の緯度 | DECIMAL(9,6) | ○ | | | 住所の登録時に国土地理院APIで求める |
-| 7 | `weather_lng` | 天気用の経度 | DECIMAL(9,6) | ○ | | | 同上 |
-| 8 | `weather_days` | 天気の表示日数 | TINYINT UNSIGNED | × | 14 | | 1〜14日。CHECK制約で範囲を制限する |
-| 9 | `notify_min_importance` | メール通知する重要度 | TINYINT UNSIGNED | ○ | 3 | | この値以上の重要度の予定をメールで通知する。初期値3＝「高のみ」。NULL＝メール通知しない |
-| 10 | `last_login_at` | 最終ログイン日時 | DATETIME | ○ | | | UTC |
-| 11 | `created_at` | 作成日時 | DATETIME | × | CURRENT_TIMESTAMP | | UTC |
-| 12 | `updated_at` | 更新日時 | DATETIME | × | CURRENT_TIMESTAMP ON UPDATE | | UTC |
-| 13 | `deleted_at` | 削除日時 | DATETIME | ○ | | | 退会したときに入れる |
+| 5 | `weather_days` | 天気の表示日数 | TINYINT UNSIGNED | × | 14 | | 1〜14日。CHECK制約で範囲を制限する |
+| 6 | `notify_min_importance` | メール通知する重要度 | TINYINT UNSIGNED | ○ | 3 | | この値以上の重要度の予定をメールで通知する。初期値3＝「高のみ」。NULL＝メール通知しない |
+| 7 | `last_login_at` | 最終ログイン日時 | DATETIME | ○ | | | UTC |
+| 8 | `created_at` | 作成日時 | DATETIME | × | CURRENT_TIMESTAMP | | UTC |
+| 9 | `updated_at` | 更新日時 | DATETIME | × | CURRENT_TIMESTAMP ON UPDATE | | UTC |
+| 10 | `deleted_at` | 削除日時 | DATETIME | ○ | | | 退会したときに入れる |
+
+- **補足**：天気用のデフォルト位置は、v0.3 から `calendars` に移しました（[[#3.3 calendars（カレンダー）]]）。
 
 - **インデックス**：`uq_users_email (email)`
 - **補足**：退会したユーザーのメールアドレスで再登録できるようにするには、退会時に `email` を `withdrawn+<user_id>@invalid` のような値へ書き換える（[[#6. 未決事項]] を参照）。
@@ -134,7 +134,7 @@ erDiagram
 
 3種類のカレンダーを1つのテーブルで管理します。**個人カレンダーも「メンバーがオーナー1人だけのカレンダー」として扱う** ので、権限チェックは `calendar_members` だけを見ればよくなります。
 
-**関連機能**：F-01（個人カレンダーの自動作成）、F-11〜F-13 カレンダーの作成・設定・削除、F-31 公開カレンダー閲覧（種類ごとの違いは基本設計書「8.1 カレンダーの種類」）
+**関連機能**：F-01（個人カレンダーの自動作成）、F-11〜F-13 カレンダーの作成・設定・削除、F-31 公開カレンダー閲覧、F-61 天気表示（種類ごとの違いは基本設計書「8.1 カレンダーの種類」）
 
 | No | 物理名 | 論理名 | 型 | NULL | 既定値 | キー | 説明 |
 |---|---|---|---|---|---|---|---|
@@ -144,9 +144,12 @@ erDiagram
 | 4 | `owner_user_id` | オーナーのユーザーID | BIGINT UNSIGNED | × | | FK | → `users.user_id`。`calendar_members` の OWNER 行と同じ人 |
 | 5 | `public_token` | 公開用トークン | CHAR(36) | ○ | | UQ | PUBLIC のときだけ UUID を入れる。公開URLに使う |
 | 6 | `description` | 説明 | VARCHAR(255) | ○ | | | |
-| 7 | `created_at` | 作成日時 | DATETIME | × | CURRENT_TIMESTAMP | | |
-| 8 | `updated_at` | 更新日時 | DATETIME | × | CURRENT_TIMESTAMP ON UPDATE | | |
-| 9 | `deleted_at` | 削除日時 | DATETIME | ○ | | | |
+| 7 | `weather_address` | 天気用の住所 | VARCHAR(255) | ○ | | | デフォルト位置。市区町村まで（例：東京都新宿区）。OWNER が S-09 で設定する |
+| 8 | `weather_lat` | 天気用の緯度 | DECIMAL(9,6) | ○ | | | 住所の登録時に国土地理院APIで求める |
+| 9 | `weather_lng` | 天気用の経度 | DECIMAL(9,6) | ○ | | | 同上 |
+| 10 | `created_at` | 作成日時 | DATETIME | × | CURRENT_TIMESTAMP | | |
+| 11 | `updated_at` | 更新日時 | DATETIME | × | CURRENT_TIMESTAMP ON UPDATE | | |
+| 12 | `deleted_at` | 削除日時 | DATETIME | ○ | | | |
 
 - **インデックス**：`uq_calendars_public_token (public_token)`、`idx_calendars_owner (owner_user_id)`
 - **ルール**
@@ -154,6 +157,7 @@ erDiagram
   - 画面（S-08）から作れるのは SHARED と PUBLIC だけ。
   - 種類の変更は **PERSONAL → SHARED だけ** を許可する。PUBLIC への変更は MVP の対象外。
   - 公開URLには、連番の `calendar_id` ではなく `public_token` を使う（推測されないようにするため）。
+  - `weather_address`・`weather_lat`・`weather_lng` は公開カレンダーの画面・API には出さない。
 
 ## 3.4 calendar_members（カレンダーメンバー）
 
@@ -318,7 +322,7 @@ Open-Meteo から取得した天気予報を、**地点（丸めた座標）＋�
 | 9 | `fetched_at` | 取得日時 | DATETIME | × | | | UTC。3時間たったら取り直す |
 
 - **インデックス**：`uq_weather_point_date (lat_key, lng_key, forecast_date)`
-- **天気を出す場所**：その日に場所付きの予定があれば、その予定の場所を使う（当日は現在時刻に最も近い予定、ほかの日はその日最初の予定）。なければ `users` のデフォルト位置を使う。
+- **天気を出す場所**：その日に場所付きの予定があれば、その予定の場所を使う（当日は現在時刻に最も近い予定、ほかの日はその日最初の予定）。なければ `calendars` のデフォルト位置を使う。表示中のカレンダーが複数あるときは、自分の個人カレンダー（`calendar_type = 'PERSONAL'`）のデフォルト位置を使う（[[#6. 未決事項]] No.5）。
 - **取得に失敗したとき**：古いキャッシュがあればそれを表示する。
 - **後片付け**：予報日が過去になった行は、バッチで削除する。
 
@@ -381,9 +385,6 @@ CREATE TABLE users (
   email                 VARCHAR(255)    NOT NULL,
   user_name             VARCHAR(50)     NOT NULL,
   status                ENUM('PENDING','ACTIVE','WITHDRAWN') NOT NULL DEFAULT 'PENDING',
-  weather_address       VARCHAR(255)    NULL,
-  weather_lat           DECIMAL(9,6)    NULL,
-  weather_lng           DECIMAL(9,6)    NULL,
   weather_days          TINYINT UNSIGNED NOT NULL DEFAULT 14,
   notify_min_importance TINYINT UNSIGNED NULL DEFAULT 3,
   last_login_at         DATETIME        NULL,
@@ -412,15 +413,18 @@ CREATE TABLE auth_otps (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='認証コード';
 
 CREATE TABLE calendars (
-  calendar_id   BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  calendar_name VARCHAR(50)     NOT NULL,
-  calendar_type ENUM('PERSONAL','SHARED','PUBLIC') NOT NULL,
-  owner_user_id BIGINT UNSIGNED NOT NULL,
-  public_token  CHAR(36)        NULL,
-  description   VARCHAR(255)    NULL,
-  created_at    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  deleted_at    DATETIME        NULL,
+  calendar_id     BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  calendar_name   VARCHAR(50)     NOT NULL,
+  calendar_type   ENUM('PERSONAL','SHARED','PUBLIC') NOT NULL,
+  owner_user_id   BIGINT UNSIGNED NOT NULL,
+  public_token    CHAR(36)        NULL,
+  description     VARCHAR(255)    NULL,
+  weather_address VARCHAR(255)    NULL,
+  weather_lat     DECIMAL(9,6)    NULL,
+  weather_lng     DECIMAL(9,6)    NULL,
+  created_at      DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at      DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  deleted_at      DATETIME        NULL,
   PRIMARY KEY (calendar_id),
   UNIQUE KEY uq_calendars_public_token (public_token),
   KEY idx_calendars_owner (owner_user_id),
@@ -543,6 +547,7 @@ CREATE TABLE weather_caches (
 | 2 | 退会後の再登録（設計書 No.6） | `users.email` の UNIQUE 制約の扱い | 退会時にメールアドレスを書き換える |
 | 3 | 重要度の個人設定（設計書 No.7） | 個人設定にする場合は、`calendar_members` ではなく「ユーザー×予定」のテーブルが必要 | MVPでは作成者の値のみ |
 | 4 | 給与の端数（第2版） | `work_records.amount_yen` の計算方法 | 第2版で決める |
+| 5 | 天気のデフォルト位置（重ね表示）（設計書 No.11） | 個人カレンダー以外も選べるようにする場合は、`users` に「天気に使うカレンダーID」の列（`calendars` への FK）が必要 | 自分の個人カレンダーのデフォルト位置を使う |
 
 ## 7. CRUD図
 
@@ -578,7 +583,7 @@ CREATE TABLE weather_caches (
 | F-52 リマインダー | R | | | R | | R | CU | | |
 | F-53 変更通知 | | | | R | | | C | | |
 | F-55 通知一覧・既読 | | | | | | | RU | | |
-| F-61 天気表示 | R | | | R | | R | | | CRU |
+| F-61 天気表示 | R | | R | R | | R | | | CRU |
 | F-71 祝日取り込み | | | | | | | | CU | |
 | CleanupJob（バッチ） | | D | | | U | | | | D |
 
