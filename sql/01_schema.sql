@@ -1,12 +1,12 @@
 -- =============================================================================
 -- コヨミン DB作成スクリプト（MVP）
---   対応文書：docs/設計書_v0.2.md、docs/DB定義書.md（v0.3「5. DDL（MVP）」）
+--   対応文書：docs/設計書_v0.4.md、docs/DB定義書_v0.5.md（「5. DDL（MVP）」）
 --   DBMS    ：MySQL 8.4
 --
 -- 実行方法（例）
---   mysql -u root -p < db/01_schema.sql
+--   mysql -u root -p < sql/01_schema.sql
 --   続けてダミーデータを入れる場合：
---   mysql -u root -p < db/02_dummy_data.sql
+--   mysql -u root -p < sql/02_dummy_data.sql
 --
 -- 注意
 --   ・データベース koyomin を作り、MVP の9テーブルを作り直します。
@@ -52,6 +52,7 @@ CREATE TABLE users (
   deleted_at            DATETIME        NULL,
   PRIMARY KEY (user_id),
   UNIQUE KEY uq_users_email (email),
+  KEY idx_users_status_created (status, created_at),
   CONSTRAINT ck_users_weather_days CHECK (weather_days BETWEEN 1 AND 14),
   CONSTRAINT ck_users_notify CHECK (notify_min_importance IS NULL OR notify_min_importance BETWEEN 1 AND 3)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='ユーザー';
@@ -64,7 +65,7 @@ CREATE TABLE auth_otps (
   user_id       BIGINT UNSIGNED  NOT NULL,
   purpose       ENUM('REGISTER','LOGIN','EMAIL_CHANGE') NOT NULL,
   target_email  VARCHAR(255)     NULL,
-  code_hash     CHAR(64)         NOT NULL,
+  code_hash     CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   attempt_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
   expires_at    DATETIME         NOT NULL,
   used_at       DATETIME         NULL,
@@ -82,7 +83,7 @@ CREATE TABLE calendars (
   calendar_name   VARCHAR(50)     NOT NULL,
   calendar_type   ENUM('PERSONAL','SHARED','PUBLIC') NOT NULL,
   owner_user_id   BIGINT UNSIGNED NOT NULL,
-  public_token    CHAR(36)        NULL,
+  public_token    CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
   description     VARCHAR(255)    NULL,
   weather_address VARCHAR(255)    NULL,
   weather_lat     DECIMAL(9,6)    NULL,
@@ -93,7 +94,11 @@ CREATE TABLE calendars (
   PRIMARY KEY (calendar_id),
   UNIQUE KEY uq_calendars_public_token (public_token),
   KEY idx_calendars_owner (owner_user_id),
-  CONSTRAINT fk_calendars_owner FOREIGN KEY (owner_user_id) REFERENCES users (user_id)
+  CONSTRAINT fk_calendars_owner FOREIGN KEY (owner_user_id) REFERENCES users (user_id),
+  CONSTRAINT ck_calendars_public_token CHECK (
+    (calendar_type = 'PUBLIC' AND public_token IS NOT NULL)
+    OR (calendar_type <> 'PUBLIC' AND public_token IS NULL)
+  )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='カレンダー';
 
 -- -----------------------------------------------------------------------------
@@ -104,6 +109,7 @@ CREATE TABLE calendar_members (
   calendar_id   BIGINT UNSIGNED NOT NULL,
   user_id       BIGINT UNSIGNED NOT NULL,
   role          ENUM('OWNER','EDITOR','VIEWER') NOT NULL DEFAULT 'VIEWER',
+  join_type     ENUM('OWNER','INVITED','SUBSCRIBED') NOT NULL DEFAULT 'INVITED',
   display_color CHAR(7)         NOT NULL DEFAULT '#4A90D9',
   is_visible    TINYINT(1)      NOT NULL DEFAULT 1,
   joined_at     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -123,7 +129,7 @@ CREATE TABLE calendar_invitations (
   inviter_user_id   BIGINT UNSIGNED NOT NULL,
   invitee_email     VARCHAR(255)    NOT NULL,
   role              ENUM('EDITOR','VIEWER') NOT NULL DEFAULT 'VIEWER',
-  token_hash        CHAR(64)        NOT NULL,
+  token_hash        CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   status            ENUM('PENDING','ACCEPTED','DECLINED','REVOKED') NOT NULL DEFAULT 'PENDING',
   expires_at        DATETIME        NOT NULL,
   responded_user_id BIGINT UNSIGNED NULL,
@@ -132,6 +138,7 @@ CREATE TABLE calendar_invitations (
   PRIMARY KEY (invitation_id),
   UNIQUE KEY uq_invitations_token (token_hash),
   KEY idx_invitations_calendar (calendar_id, status),
+  KEY idx_invitations_expires (status, expires_at),
   CONSTRAINT fk_invitations_calendar  FOREIGN KEY (calendar_id)       REFERENCES calendars (calendar_id),
   CONSTRAINT fk_invitations_inviter   FOREIGN KEY (inviter_user_id)   REFERENCES users (user_id),
   CONSTRAINT fk_invitations_responder FOREIGN KEY (responded_user_id) REFERENCES users (user_id)
@@ -141,30 +148,32 @@ CREATE TABLE calendar_invitations (
 -- 3.6 events（予定）
 -- -----------------------------------------------------------------------------
 CREATE TABLE events (
-  event_id         BIGINT UNSIGNED   NOT NULL AUTO_INCREMENT,
-  calendar_id      BIGINT UNSIGNED   NOT NULL,
-  created_by       BIGINT UNSIGNED   NOT NULL,
-  title            VARCHAR(100)      NOT NULL,
-  start_at         DATETIME          NOT NULL,
-  end_at           DATETIME          NOT NULL,
-  is_all_day       TINYINT(1)        NOT NULL DEFAULT 0,
-  event_color      CHAR(7)           NULL,
-  importance       TINYINT UNSIGNED  NOT NULL DEFAULT 2,
-  location_address VARCHAR(255)      NULL,
-  location_lat     DECIMAL(9,6)      NULL,
-  location_lng     DECIMAL(9,6)      NULL,
-  memo             TEXT              NULL,
-  repeat_rule      ENUM('NONE','DAILY','WEEKLY','MONTHLY') NOT NULL DEFAULT 'NONE',
-  repeat_until     DATE              NULL,
-  remind_minutes   SMALLINT UNSIGNED NULL,
-  lock_version     INT UNSIGNED      NOT NULL DEFAULT 0,
-  created_at       DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at       DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  deleted_at       DATETIME          NULL,
+  event_id              BIGINT UNSIGNED   NOT NULL AUTO_INCREMENT,
+  calendar_id           BIGINT UNSIGNED   NOT NULL,
+  created_by            BIGINT UNSIGNED   NOT NULL,
+  title                 VARCHAR(100)      NOT NULL,
+  start_at              DATETIME          NOT NULL,
+  end_at                DATETIME          NOT NULL,
+  is_all_day            TINYINT(1)        NOT NULL DEFAULT 0,
+  event_color           CHAR(7)           NULL,
+  importance            TINYINT UNSIGNED  NOT NULL DEFAULT 2,
+  location_address      VARCHAR(255)      NULL,
+  location_municipality VARCHAR(50)       NULL,
+  location_lat          DECIMAL(9,6)      NULL,
+  location_lng          DECIMAL(9,6)      NULL,
+  memo                  TEXT              NULL,
+  repeat_rule           ENUM('NONE','DAILY','WEEKLY','MONTHLY') NOT NULL DEFAULT 'NONE',
+  repeat_until          DATE              NULL,
+  remind_minutes        SMALLINT UNSIGNED NULL,
+  lock_version          INT UNSIGNED      NOT NULL DEFAULT 0,
+  created_at            DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at            DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  deleted_at            DATETIME          NULL,
   PRIMARY KEY (event_id),
   KEY idx_events_calendar_start (calendar_id, start_at),
   KEY idx_events_creator_title (created_by, title),
   KEY idx_events_start (start_at),
+  KEY idx_events_repeat_remind (repeat_rule, remind_minutes, repeat_until),
   CONSTRAINT fk_events_calendar FOREIGN KEY (calendar_id) REFERENCES calendars (calendar_id),
   CONSTRAINT fk_events_creator  FOREIGN KEY (created_by)  REFERENCES users (user_id),
   CONSTRAINT ck_events_period     CHECK (end_at >= start_at),
