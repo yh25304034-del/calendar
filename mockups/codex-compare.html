@@ -8,18 +8,17 @@
     :root { color-scheme: light; font: 14px/1.5 "Segoe UI", "Yu Gothic UI", Meiryo, sans-serif; color: #19283d; background: #eef1f6; }
     *, *::before, *::after { box-sizing: border-box; }
     body { display: grid; grid-template-rows: auto minmax(680px, 1fr); min-height: 100vh; min-width: 1180px; margin: 0; }
-    header { display: flex; justify-content: space-between; align-items: center; gap: 19px; padding: 11px 20px; background: #fff; border-bottom: 1px solid #d6deea; }
-    .identity { flex: 0 0 auto; }
+    header { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 19px; padding: 10px 20px; background: #fff; border-bottom: 1px solid #d6deea; }
     h1, p { margin: 0; }
     h1 { font-size: 18px; line-height: 1.4; letter-spacing: -.02em; }
     .identity p { color: #52647c; font-size: 11px; margin-top: 3px; }
-    .design-switch { display: flex; align-items: stretch; gap: 5px; }
+    .design-switch { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 5px; }
     button, select { font: inherit; }
-    button { background: #fff; color: #293e5d; border: 1px solid #d6deea; padding: 5px 11px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
-    button[aria-pressed="true"] { background: #e9f0fb; border-color: #9bb4de; color: #20488f; }
+    button { display: grid; justify-items: start; gap: 1px; background: #fff; color: #293e5d; border: 1px solid #d6deea; padding: 5px 8px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+    button[aria-pressed="true"] { background: #e9f0fb; border-color: #9bb4de; box-shadow: inset 0 -2px #265abe; color: #20488f; }
     button:hover { border-color: #6085c0; }
-    button strong { margin-right: 5px; font-size: 11px; }
-    button span { font-size: 12px; }
+    button strong { font-size: 11px; }
+    button span { font-size: 12px; line-height: 1.3; white-space: normal; }
     .preview-options { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
     label { color: #52647c; font-size: 11px; }
     select { padding: 5px 6px; margin-left: 3px; border: 1px solid #d6deea; border-radius: 6px; color: #19283d; background: #fff; font-size: 12px; }
@@ -38,6 +37,9 @@
       <button type="button" data-design="1" aria-pressed="true"><strong>A案</strong><span>シンプル</span></button>
       <button type="button" data-design="2" aria-pressed="false"><strong>B案</strong><span>作業効率</span></button>
       <button type="button" data-design="3" aria-pressed="false"><strong>C案</strong><span>視覚的な分かりやすさ</span></button>
+      <button type="button" data-design="4" aria-pressed="false"><strong>D案</strong><span>日付から探す</span></button>
+      <button type="button" data-design="5" aria-pressed="false"><strong>E案</strong><span>カレンダー管理</span></button>
+      <button type="button" data-design="6" aria-pressed="false"><strong>F案</strong><span>その場で確認</span></button>
     </nav>
     <div class="preview-options">
       <label>開始画面
@@ -74,7 +76,7 @@
       const preview = document.querySelector('#preview');
       const frame = preview.cloneNode();
       frame.src = path;
-      frame.title = ['A案', 'B案', 'C案'][Number(design) - 1] + 'の画面';
+      frame.title = designs.find(item => item.dataset.design === design).querySelector('strong').textContent + 'の画面';
       preview.replaceWith(frame);
     }
 
