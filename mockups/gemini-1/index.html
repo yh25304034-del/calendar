@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>コヨミン — カレンダー</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <button type="button" class="icon-btn sidebar-toggle" id="sidebarToggle" aria-label="サイドバーを開閉" aria-expanded="true">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <path d="M3 5.5h14M3 10h14M3 14.5h14"/>
+          </svg>
+        </button>
+
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="2.5" y="4" width="19" height="17.5" rx="4.5" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M2.5 9.5h19" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M7.5 2.5v3M16.5 2.5v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="8.5" cy="14.5" r="1.4" fill="currentColor"/>
+              <circle cx="12" cy="14.5" r="1.4" fill="#60A5FA"/>
+              <circle cx="15.5" cy="14.5" r="1.4" fill="#93C5FD"/>
+            </svg>
+          </span>
+          <span class="brand-name">コヨミン</span>
+        </div>
+
+        <div class="nav-controls">
+          <button type="button" class="btn-today" id="todayBtn">今日</button>
+          <div class="nav-arrows">
+            <button type="button" class="icon-btn" id="prevBtn" aria-label="前へ">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12.5 15L7.5 10l5-5"/>
+              </svg>
+            </button>
+            <button type="button" class="icon-btn" id="nextBtn" aria-label="次へ">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7.5 15l5-5-5-5"/>
+              </svg>
+            </button>
+          </div>
+          <h1 class="current-period" id="currentPeriodLabel">2026年12月</h1>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <!-- View Switcher -->
+        <div class="view-switcher" role="tablist" aria-label="表示切り替え">
+          <button type="button" class="view-tab is-active" id="viewMonthBtn" role="tab" aria-selected="true" data-view="month">月</button>
+          <button type="button" class="view-tab" id="viewWeekBtn" role="tab" aria-selected="false" data-view="week">週</button>
+        </div>
+
+        <div class="header-divider" aria-hidden="true"></div>
+
+        <!-- Notifications -->
+        <div class="popover-anchor">
+          <button type="button" class="icon-btn notification-btn" id="notificationBtn" aria-label="通知" aria-haspopup="true" aria-expanded="false">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 3a4.5 4.5 0 0 0-4.5 4.5v2.3c0 .8-.3 1.5-.8 2.1L3.8 13h12.4l-.9-1.1c-.5-.6-.8-1.3-.8-2.1V7.5A4.5 4.5 0 0 0 10 3z"/>
+              <path d="M8.3 15.5a1.8 1.8 0 0 0 3.4 0"/>
+            </svg>
+            <span class="unread-badge" id="unreadBadge">2</span>
+          </button>
+
+          <div class="popover notification-popover" id="notificationPopover" hidden role="dialog" aria-label="通知一覧">
+            <div class="popover-header">
+              <div class="popover-title-group">
+                <span class="popover-title">通知</span>
+                <span class="popover-count" id="notificationUnreadText">未読 2件</span>
+              </div>
+              <span class="readonly-pill">閲覧専用</span>
+            </div>
+            <ul class="notification-list" id="notificationList"></ul>
+          </div>
+        </div>
+
+        <!-- Menu -->
+        <div class="popover-anchor">
+          <button type="button" class="icon-btn" id="menuBtn" aria-label="メニュー" aria-haspopup="true" aria-expanded="false">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3.2" y="3.2" width="5.2" height="5.2" rx="1.2"/>
+              <rect x="11.6" y="3.2" width="5.2" height="5.2" rx="1.2"/>
+              <rect x="3.2" y="11.6" width="5.2" height="5.2" rx="1.2"/>
+              <rect x="11.6" y="11.6" width="5.2" height="5.2" rx="1.2"/>
+            </svg>
+          </button>
+
+          <div class="popover menu-popover" id="menuPopover" hidden role="menu" aria-label="メニュー">
+            <div class="menu-section-label">ナビゲーション</div>
+            <button type="button" class="menu-item" data-menu-label="カレンダー一覧（S-08）" role="menuitem">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="14" height="13" rx="2"/>
+                <path d="M3 8.5h14M7 2.5v3M13 2.5v3"/>
+              </svg>
+              <span>カレンダー一覧</span>
+            </button>
+            <button type="button" class="menu-item" data-menu-label="通知一覧（S-12）" role="menuitem">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 3a4.5 4.5 0 0 0-4.5 4.5v2.3c0 .8-.3 1.5-.8 2.1L3.8 13h12.4l-.9-1.1c-.5-.6-.8-1.3-.8-2.1V7.5A4.5 4.5 0 0 0 10 3z"/>
+                <path d="M8.3 15.5a1.8 1.8 0 0 0 3.4 0"/>
+              </svg>
+              <span>通知一覧</span>
+            </button>
+            <button type="button" class="menu-item" data-menu-label="ユーザー設定（S-13）" role="menuitem">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="10" cy="10" r="2.6"/>
+                <path d="M10 3v1.6M10 15.4V17M3 10h1.6M15.4 10H17M5.1 5.1l1.1 1.1M13.8 13.8l1.1 1.1M14.9 5.1l-1.1 1.1M6.2 13.8l-1.1 1.1"/>
+              </svg>
+              <span>ユーザー設定</span>
+            </button>
+            <div class="menu-divider"></div>
+            <button type="button" class="menu-item is-muted" data-menu-label="ログアウト（A-07）" role="menuitem">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7.5 16.5H4.8a1.5 1.5 0 0 1-1.5-1.5V5a1.5 1.5 0 0 1 1.5-1.5h2.7"/>
+                <path d="M12.5 13.5L16 10l-3.5-3.5M16 10H7.5"/>
+              </svg>
+              <span>ログアウト</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- User Profile -->
+        <div class="user-chip" title="taro.yamada@example.com">
+          <span class="user-avatar" aria-hidden="true">山</span>
+          <span class="user-name">山田 太郎</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Workspace -->
+    <div class="workspace">
+      <!-- Left Sidebar -->
+      <aside class="sidebar" id="sidebar" aria-label="カレンダーと絞り込み">
+        <div class="sidebar-scroll">
+          <!-- Calendar List -->
+          <section class="sidebar-section">
+            <div class="sidebar-section-header">
+              <h2 class="sidebar-heading">カレンダー</h2>
+              <span class="sidebar-meta" id="visibleCalCount">4 / 5</span>
+            </div>
+            <ul class="calendar-list" id="calendarList"></ul>
+          </section>
+
+          <div class="sidebar-divider"></div>
+
+          <!-- Importance Filter -->
+          <section class="sidebar-section">
+            <div class="sidebar-section-header">
+              <h2 class="sidebar-heading">重要度で絞り込み</h2>
+            </div>
+            <div class="importance-list" id="importanceFilter">
+              <label class="filter-row">
+                <input type="checkbox" class="filter-checkbox" value="3" checked>
+                <span class="custom-check"></span>
+                <span class="imp-dot imp-high" aria-hidden="true"></span>
+                <span class="filter-label">高</span>
+                <span class="filter-desc">重要な予定</span>
+              </label>
+              <label class="filter-row">
+                <input type="checkbox" class="filter-checkbox" value="2" checked>
+                <span class="custom-check"></span>
+                <span class="imp-dot imp-medium" aria-hidden="true"></span>
+                <span class="filter-label">中</span>
+                <span class="filter-desc">標準</span>
+              </label>
+              <label class="filter-row">
+                <input type="checkbox" class="filter-checkbox" value="1" checked>
+                <span class="custom-check"></span>
+                <span class="imp-dot imp-low" aria-hidden="true"></span>
+                <span class="filter-label">低</span>
+                <span class="filter-desc">メモ・習慣</span>
+              </label>
+            </div>
+          </section>
+
+          <div class="sidebar-divider"></div>
+
+          <!-- Legend / Info -->
+          <section class="sidebar-section sidebar-info">
+            <div class="info-card">
+              <div class="info-card-row">
+                <span class="info-label">基準日（今日）</span>
+                <span class="info-value">2026/12/15 (火)</span>
+              </div>
+              <div class="info-card-row">
+                <span class="info-label">天気予報</span>
+                <span class="info-value">今日から14日間</span>
+              </div>
+              <div class="info-card-row">
+                <span class="info-label">デフォルト地点</span>
+                <span class="info-value">東京都新宿区</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <!-- Main Calendar Area -->
+      <main class="calendar-main" id="calendarMain">
+        <!-- Month View (S-04) -->
+        <section class="month-view" id="monthView" aria-label="月表示カレンダー">
+          <div class="month-weekdays" role="row">
+            <div class="weekday-cell is-sun" role="columnheader">日</div>
+            <div class="weekday-cell" role="columnheader">月</div>
+            <div class="weekday-cell" role="columnheader">火</div>
+            <div class="weekday-cell" role="columnheader">水</div>
+            <div class="weekday-cell" role="columnheader">木</div>
+            <div class="weekday-cell" role="columnheader">金</div>
+            <div class="weekday-cell is-sat" role="columnheader">土</div>
+          </div>
+          <div class="month-grid" id="monthGrid" role="grid"></div>
+        </section>
+
+        <!-- Week View (S-05) -->
+        <section class="week-view" id="weekView" hidden aria-label="週表示カレンダー">
+          <div class="week-header-bar">
+            <div class="week-gutter-header">
+              <span class="tz-label">JST</span>
+            </div>
+            <div class="week-day-headers" id="weekDayHeaders"></div>
+          </div>
+          <div class="week-allday-bar">
+            <div class="week-gutter-allday">終日</div>
+            <div class="week-allday-cells" id="weekAllDayCells"></div>
+          </div>
+          <div class="week-body-scroll" id="weekBodyScroll">
+            <div class="week-time-grid">
+              <div class="week-time-axis" id="weekTimeAxis"></div>
+              <div class="week-day-columns" id="weekDayColumns"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Read-only Detail Drawer (Event Detail / Day Overflow List) -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="detail-drawer" id="detailDrawer" hidden role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="drawer-header">
+      <div class="drawer-header-meta" id="drawerHeaderMeta"></div>
+      <button type="button" class="icon-btn drawer-close" id="drawerCloseBtn" aria-label="閉じる">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M5 5l10 10M15 5L5 15"/>
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <!-- Subtle Toast for Mockup Navigation -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

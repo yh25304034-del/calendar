@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>コヨミン — カレンダー（デザイン案 Claude-1）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app" id="app">
+
+    <!-- ============ ヘッダー ============ -->
+    <header class="topbar">
+      <div class="tb-left">
+        <button class="icon-btn only-narrow" id="sidebarToggle" aria-label="サイドバーを開く">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="22" rx="6"/><path d="M4 13h24M11 3.5v5M21 3.5v5"/><circle cx="16" cy="20.5" r="3.2"/></svg>
+          </span>
+          <span class="brand-name">コヨミン</span>
+        </div>
+
+        <div class="nav-cluster">
+          <button class="btn ghost" id="btnToday" title="今日（T）">今日</button>
+          <div class="nav-arrows">
+            <button class="icon-btn" id="btnPrev" aria-label="前へ" title="前へ（←）">
+              <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+            </button>
+            <button class="icon-btn" id="btnNext" aria-label="次へ" title="次へ（→）">
+              <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+          <h1 class="period-title" id="periodTitle" aria-live="polite">2026年 12月</h1>
+        </div>
+      </div>
+
+      <div class="tb-right">
+        <div class="segmented" role="tablist" aria-label="表示の切り替え">
+          <button role="tab" class="seg-btn active" data-view="month" aria-selected="true" title="月表示（M）">月</button>
+          <button role="tab" class="seg-btn" data-view="week" aria-selected="false" title="週表示（W）">週</button>
+          <span class="seg-thumb" aria-hidden="true"></span>
+        </div>
+
+        <div class="pop-anchor">
+          <button class="icon-btn bell" id="btnBell" aria-label="通知" aria-haspopup="true" aria-expanded="false">
+            <svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>
+            <span class="badge" id="bellBadge">2</span>
+          </button>
+          <div class="popover notif-pop" id="notifPop" role="dialog" aria-label="通知一覧" hidden>
+            <div class="pop-head">
+              <span>通知</span>
+              <span class="pop-sub" id="notifSub">未読 2 件</span>
+            </div>
+            <ul class="notif-list" id="notifList"></ul>
+          </div>
+        </div>
+
+        <div class="pop-anchor">
+          <button class="icon-btn" id="btnMenu" aria-label="メニュー" aria-haspopup="true" aria-expanded="false">
+            <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>
+          </button>
+          <div class="popover menu-pop" id="menuPop" role="menu" hidden>
+            <button class="menu-item" role="menuitem" data-dummy="S-08 カレンダー一覧">
+              <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>カレンダー一覧
+            </button>
+            <button class="menu-item" role="menuitem" data-dummy="S-12 通知一覧">
+              <svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/></svg>通知一覧
+            </button>
+            <button class="menu-item" role="menuitem" data-dummy="S-13 ユーザー設定">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>ユーザー設定
+            </button>
+            <div class="menu-sep"></div>
+            <button class="menu-item" role="menuitem" data-dummy="ログアウト">
+              <svg viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg>ログアウト
+            </button>
+          </div>
+        </div>
+
+        <div class="user-chip" title="ログイン中">
+          <span class="avatar">山</span>
+          <span class="user-name">山田 太郎</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============ 左サイドバー ============ -->
+    <aside class="sidebar" id="sidebar">
+      <section class="today-card" id="todayCard" aria-label="今日の概要"></section>
+
+      <section class="side-section">
+        <h2 class="side-title">カレンダー<span class="side-count" id="calCount"></span></h2>
+        <ul class="cal-list" id="calList"></ul>
+      </section>
+
+      <section class="side-section">
+        <h2 class="side-title">重要度で絞り込み</h2>
+        <div class="imp-filter" id="impFilter"></div>
+      </section>
+
+      <section class="side-section legend">
+        <h2 class="side-title">凡例</h2>
+        <ul class="legend-list">
+          <li><span class="lg-chip lg-allday"></span>終日の予定</li>
+          <li><span class="lg-dot"></span>時間指定の予定</li>
+          <li><svg class="ic-repeat" viewBox="0 0 16 16"><path d="M3 6.5a5 5 0 0 1 8.6-2.6L13 5.3M13 2.5v2.8h-2.8M13 9.5a5 5 0 0 1-8.6 2.6L3 10.7M3 13.5v-2.8h2.8"/></svg>繰り返し</li>
+          <li><span class="imp imp-3" aria-hidden="true"><i></i><i></i><i></i></span>重要度（高・中・低）</li>
+        </ul>
+      </section>
+
+      <p class="side-foot">閲覧専用モックアップ · 基準日 2026-12-15 10:30</p>
+    </aside>
+
+    <!-- ============ メイン ============ -->
+    <main class="main">
+      <div class="view-card" id="viewCard"></div>
+    </main>
+
+    <!-- ============ 予定詳細ドロワー（閲覧専用） ============ -->
+    <div class="drawer" id="drawer" aria-hidden="true">
+      <div class="drawer-scrim" data-close></div>
+      <section class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+        <div class="drawer-top">
+          <button class="icon-btn back-btn" id="drawerBack" aria-label="一覧へ戻る" hidden>
+            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <span class="drawer-kicker" id="drawerKicker">予定の詳細</span>
+          <button class="icon-btn" data-close aria-label="閉じる">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="drawer-body" id="drawerBody"></div>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="scrim-side" id="sideScrim"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

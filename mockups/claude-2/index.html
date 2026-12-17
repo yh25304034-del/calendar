@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>コヨミン｜カレンダー（モックアップ Claude-2）</title>
+  <!-- フォントは任意。読み込めない環境でも OS の丸ゴシック／ゴシックで表示されます -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- ===================== 共通ヘッダー ===================== -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="36" height="36">
+          <rect x="4" y="7" width="32" height="29" rx="10" fill="#FF9F7A"/>
+          <rect x="4" y="7" width="32" height="10" rx="5" fill="#FF8A65"/>
+          <rect x="11" y="3" width="4" height="9" rx="2" fill="#5A4E6E"/>
+          <rect x="25" y="3" width="4" height="9" rx="2" fill="#5A4E6E"/>
+          <circle cx="14.5" cy="24" r="2.2" fill="#3A3550"/>
+          <circle cx="25.5" cy="24" r="2.2" fill="#3A3550"/>
+          <path d="M16 29 q4 3.5 8 0" stroke="#3A3550" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <circle cx="10.5" cy="28" r="2" fill="#FFC1A8"/>
+          <circle cx="29.5" cy="28" r="2" fill="#FFC1A8"/>
+        </svg>
+      </span>
+      <span class="brand-name">コヨミン</span>
+    </div>
+
+    <nav class="nav" aria-label="期間の移動">
+      <button class="icon-btn" id="btnPrev" aria-label="前へ" title="前月">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="pill-btn" id="btnToday">今日</button>
+      <button class="icon-btn" id="btnNext" aria-label="次へ" title="翌月">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 class="period" id="periodLabel" aria-live="polite">2026年12月</h1>
+    </nav>
+
+    <div class="seg" role="tablist" aria-label="表示の切り替え">
+      <button class="seg-btn is-active" role="tab" data-view="month" aria-selected="true">月</button>
+      <button class="seg-btn" role="tab" data-view="week" aria-selected="false">週</button>
+      <span class="seg-thumb" aria-hidden="true"></span>
+    </div>
+
+    <div class="tools">
+      <div class="pop-anchor">
+        <button class="icon-btn bell" id="btnBell" aria-haspopup="true" aria-expanded="false" aria-label="通知">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.6 2H4.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span class="badge" id="bellBadge">2</span>
+        </button>
+        <div class="popover notif-pop" id="notifPop" role="dialog" aria-label="通知一覧" hidden></div>
+      </div>
+
+      <div class="pop-anchor">
+        <button class="icon-btn" id="btnMenu" aria-haspopup="true" aria-expanded="false" aria-label="メニュー">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+        <div class="popover menu-pop" id="menuPop" role="menu" hidden>
+          <button class="menu-item" role="menuitem" data-dummy="S-08 カレンダー一覧"><span class="mi-ico">📚</span>カレンダー一覧</button>
+          <button class="menu-item" role="menuitem" data-dummy="S-12 通知一覧"><span class="mi-ico">🔔</span>通知一覧</button>
+          <button class="menu-item" role="menuitem" data-dummy="S-13 ユーザー設定"><span class="mi-ico">⚙️</span>ユーザー設定</button>
+          <hr>
+          <button class="menu-item" role="menuitem" data-dummy="ログアウト"><span class="mi-ico">👋</span>ログアウト</button>
+        </div>
+      </div>
+
+      <div class="user-chip" title="ログイン中のユーザー">
+        <span class="avatar" aria-hidden="true">山</span>
+        <span class="user-name">山田 太郎</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- ===================== 左サイドバー ===================== -->
+    <aside class="sidebar" aria-label="カレンダーと絞り込み">
+      <section class="card today-card" id="todayCard"></section>
+
+      <section class="card">
+        <h2 class="card-title"><span class="ct-ico">🗂️</span>カレンダー</h2>
+        <ul class="cal-list" id="calList"></ul>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title"><span class="ct-ico">🎯</span>重要度で絞り込み</h2>
+        <ul class="imp-list" id="impList"></ul>
+      </section>
+
+      <section class="card legend">
+        <h2 class="card-title"><span class="ct-ico">💡</span>表示の見かた</h2>
+        <ul class="legend-list">
+          <li><span class="lg-chip lg-allday">終日</span>終日の予定は色で塗りつぶし</li>
+          <li><span class="lg-chip lg-timed"><b>17:00</b> 時間</span>時間つきは淡い色＋開始時刻</li>
+          <li><span class="lg-ico" id="lgRepeat"></span>繰り返しの予定</li>
+          <li><span class="lg-ico" id="lgImp"></span>重要度（高はリボンつき）</li>
+        </ul>
+      </section>
+    </aside>
+
+    <!-- ===================== メインエリア ===================== -->
+    <main class="main" id="main" aria-live="polite"></main>
+  </div>
+
+  <!-- ===================== 予定詳細ドロワー（閲覧専用） ===================== -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+    <div class="drawer-inner" id="drawerInner"></div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
