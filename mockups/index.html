@@ -14,6 +14,7 @@
       --accent: #2563eb;
       --gemini: #0ea5e9;
       --claude: #d97706;
+      --codex: #16a34a;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -28,21 +29,24 @@
     header {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 12px 20px;
+      padding: 8px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
+      gap: 12px;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
       z-index: 10;
     }
     .brand {
       display: flex;
       align-items: baseline;
       gap: 10px;
+      flex-shrink: 0;
+      white-space: nowrap;
     }
     .brand h1 {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       letter-spacing: -0.01em;
     }
@@ -52,8 +56,30 @@
     }
     .tabs {
       display: flex;
+      align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+      padding: 2px 0;
+    }
+    .tabs::-webkit-scrollbar {
+      height: 5px;
+    }
+    .tabs::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .tabs::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    .tabs::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
     }
     .tab-btn {
       appearance: none;
@@ -61,12 +87,14 @@
       background: var(--surface);
       color: var(--text);
       border-radius: 10px;
-      padding: 7px 12px;
+      padding: 6px 11px;
       font-size: 13px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      flex: 0 0 auto;
+      white-space: nowrap;
       transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
     }
     .tab-btn:hover {
@@ -86,13 +114,22 @@
       padding: 2px 6px;
       border-radius: 999px;
       letter-spacing: 0.02em;
+      white-space: nowrap;
     }
     .badge.gemini { background: #e0f2fe; color: #0369a1; }
     .badge.claude { background: #fef3c7; color: #b45309; }
+    .badge.codex { background: #dcfce7; color: #15803d; }
     .actions {
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    @media (max-width: 960px) {
+      .brand span {
+        display: none;
+      }
     }
     .open-link {
       font-size: 12px;
@@ -143,6 +180,30 @@
         <span class="badge claude">Claude Opus 5.5</span>
         <span>案2: Soft Pastel Cards</span>
       </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-src="codex-1/index.html">
+        <span class="badge codex">Codex</span>
+        <span>Codex1</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-src="codex-2/index.html">
+        <span class="badge codex">Codex</span>
+        <span>Codex2</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-src="codex-3/index.html">
+        <span class="badge codex">Codex</span>
+        <span>Codex3</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-src="codex-4/index.html">
+        <span class="badge codex">Codex</span>
+        <span>Codex4</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-src="codex-5/index.html">
+        <span class="badge codex">Codex</span>
+        <span>Codex5</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-src="codex-6/index.html">
+        <span class="badge codex">Codex</span>
+        <span>Codex6</span>
+      </button>
     </nav>
     <div class="actions">
       <a id="openDirect" class="open-link" href="gemini-1/index.html" target="_blank" rel="noopener">単体で開く ↗</a>
@@ -152,9 +213,18 @@
     <iframe id="previewFrame" src="gemini-1/index.html" title="モックアッププレビュー"></iframe>
   </main>
   <script>
+    const tabs = document.querySelector('.tabs');
     const buttons = document.querySelectorAll('.tab-btn');
     const frame = document.getElementById('previewFrame');
     const openDirect = document.getElementById('openDirect');
+
+    tabs.addEventListener('wheel', (e) => {
+      if (tabs.scrollWidth <= tabs.clientWidth) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        tabs.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
 
     buttons.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -164,6 +234,7 @@
           b.classList.toggle('active', isActive);
           b.setAttribute('aria-selected', String(isActive));
         });
+        btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
         frame.src = src;
         openDirect.href = src;
       });
